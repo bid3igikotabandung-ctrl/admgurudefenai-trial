@@ -52,7 +52,7 @@
                 title: 'Koneksi Database GAS Belum Diatur',
                 html: 'Isi <code>GAS_API_URL</code> di file <code>config.js</code> dengan URL Web App Google Apps Script (<code>/exec</code>), atau masukkan sementara di bawah ini:',
                 input: 'url',
-                inputPlaceholder: 'https://script.google.com/macros/s/.../exec',
+                inputPlaceholder: 'https://script.google.com/macros/s/AKfycbwq3yzBrqWXrq6DSA04OIPk-OUrgvjR9d8lTWmvDKWiatwoJDcqcjTE358VDU5b6ZQZ/exec',
                 showCancelButton: true,
                 confirmButtonText: 'Simpan & Hubungkan',
                 cancelButtonText: 'Nanti Saja',
