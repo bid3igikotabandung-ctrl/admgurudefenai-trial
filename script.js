@@ -13624,14 +13624,17 @@
 
     function getRefleksiFilteredStudents() {
         const kelas = document.getElementById('rapor-refleksi-kelas')?.value || '';
-        return (window.appData.siswaData || [])
-            .filter(s => !kelas || String(s.kelas || '').trim() === kelas)
-            .sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+        const list = typeof window.getSiswaByKelas === 'function'
+            ? window.getSiswaByKelas(kelas)
+            : (window.appData.siswa || []).filter(s => !kelas || String(s.kelas || '').trim() === kelas);
+        return list.slice().sort(typeof compareStudentNames === 'function'
+            ? compareStudentNames
+            : (a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
     }
 
     function getSelectedRefleksiStudent() {
         const nis = document.getElementById('rapor-refleksi-siswa')?.value || '';
-        return (window.appData.siswaData || []).find(s => String(s.nis || '') === nis) || null;
+        return (window.appData.siswa || []).find(s => String(s.nis || '') === String(nis)) || null;
     }
 
     function formatJoinId(items) {
