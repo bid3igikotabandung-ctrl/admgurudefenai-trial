@@ -5744,6 +5744,17 @@
        LEMBAR REFLEKSI DIRI MURID (2 HALAMAN A4)
        ===================================================================== */
     .refleksi-a4-page {
+        --rf-primary: #136f8a;
+        --rf-primary-2: #0e566b;
+        --rf-soft: #e6f4f7;
+        --rf-soft-text: #0f4c5c;
+        --rf-accent: #ea580c;
+        --rf-warn-bg: #fef9e7;
+        --rf-warn-border: #f59e0b;
+        --rf-kom-bg: #ecfeff;
+        --rf-kom-border: #a5f3fc;
+        --rf-radius: 3px;
+        --rf-bar-radius: 1px;
         width: 210mm;
         min-height: 297mm;
         background: #ffffff;
@@ -5760,11 +5771,11 @@
         flex-direction: column;
     }
     .refleksi-banner {
-        background: #136f8a;
+        background: linear-gradient(135deg, var(--rf-primary), var(--rf-primary-2));
         color: #ffffff;
         text-align: center;
         padding: 7px 12px;
-        border-radius: 3px;
+        border-radius: var(--rf-radius);
     }
     .refleksi-banner-title {
         font-size: 13pt;
@@ -5784,14 +5795,14 @@
         margin: 4px 0 7px 0;
     }
     .refleksi-sec-bar {
-        background: #136f8a;
+        background: var(--rf-primary);
         color: #ffffff;
         font-weight: 700;
         font-size: 9.2pt;
         padding: 3.5px 8px;
         margin-top: 7px;
         margin-bottom: 4px;
-        border-radius: 2px;
+        border-radius: var(--rf-radius);
     }
     .refleksi-id-table {
         width: 100%;
@@ -5804,8 +5815,8 @@
         padding: 3.5px 7px;
     }
     .refleksi-id-table td.lbl {
-        background: #e6f4f7;
-        color: #0f4c5c;
+        background: var(--rf-soft);
+        color: var(--rf-soft-text);
         font-weight: 600;
         width: 18%;
     }
@@ -5840,13 +5851,13 @@
         height: 7.5px;
         display: inline-block;
         background: #e2e8f0;
-        border-radius: 1px;
+        border-radius: var(--rf-bar-radius);
     }
     .refleksi-bar-sq.filled {
-        background: #2b7a9b;
+        background: var(--rf-primary);
     }
     .refleksi-bar-sq.top {
-        background: #ea580c;
+        background: var(--rf-accent);
     }
     .refleksi-note-small {
         font-size: 7.6pt;
@@ -5859,13 +5870,13 @@
         margin: 2.5px 0;
     }
     .refleksi-apresiasi-box {
-        background: #fef9e7;
-        border: 1px solid #fde68a;
-        border-left: 3.5px solid #f59e0b;
+        background: var(--rf-warn-bg);
+        border: 1px solid var(--rf-warn-border);
+        border-left: 3.5px solid var(--rf-warn-border);
         padding: 5px 8px;
         font-size: 8.4pt;
         margin-top: 4px;
-        border-radius: 2px;
+        border-radius: var(--rf-radius);
     }
     .refleksi-q-item {
         margin-top: 5px;
@@ -5888,7 +5899,7 @@
     }
     .refleksi-p2-running {
         font-size: 8pt;
-        color: #136f8a;
+        color: var(--rf-primary);
         border-bottom: 1px solid #cbd5e1;
         padding-bottom: 3px;
         margin-bottom: 8px;
@@ -5913,30 +5924,141 @@
     }
     .refleksi-target-table td.tlbl {
         width: 34%;
-        background: #e6f4f7;
-        color: #0f4c5c;
+        background: var(--rf-soft);
+        color: var(--rf-soft-text);
         font-weight: 600;
     }
     .refleksi-pesan-box {
-        background: #fef9e7;
-        border: 1.5px solid #f59e0b;
+        background: var(--rf-warn-bg);
+        border: 1.5px solid var(--rf-warn-border);
         padding: 9px 11px;
         font-size: 8.8pt;
         line-height: 1.45;
-        border-radius: 3px;
+        border-radius: var(--rf-radius);
         margin-bottom: 8px;
     }
     .refleksi-komitmen-box {
-        background: #ecfeff;
-        border: 1px solid #a5f3fc;
+        background: var(--rf-kom-bg);
+        border: 1px solid var(--rf-kom-border);
         padding: 8px 12px;
         text-align: center;
         font-style: italic;
         font-weight: 600;
-        color: #136f8a;
+        color: var(--rf-soft-text);
         font-size: 8.8pt;
-        border-radius: 3px;
+        border-radius: var(--rf-radius);
         margin-bottom: 10px;
+    }
+    /* 10 Variasi Template Lembar Refleksi */
+    .refleksi-tpl-emerald-islami {
+        --rf-primary: #047857;
+        --rf-primary-2: #065f46;
+        --rf-soft: #ecfdf5;
+        --rf-soft-text: #064e3b;
+        --rf-accent: #d97706;
+        --rf-kom-bg: #f0fdf4;
+        --rf-kom-border: #86efac;
+        --rf-radius: 6px;
+    }
+    .refleksi-tpl-royal-indigo {
+        --rf-primary: #4338ca;
+        --rf-primary-2: #312e81;
+        --rf-soft: #eef2ff;
+        --rf-soft-text: #312e81;
+        --rf-accent: #f59e0b;
+        --rf-kom-bg: #eef2ff;
+        --rf-kom-border: #c7d2fe;
+        --rf-radius: 8px;
+        --rf-bar-radius: 99px;
+    }
+    .refleksi-tpl-navy-eksekutif {
+        --rf-primary: #1e3a5f;
+        --rf-primary-2: #0f172a;
+        --rf-soft: #f1f5f9;
+        --rf-soft-text: #1e293b;
+        --rf-accent: #b45309;
+        --rf-kom-bg: #f8fafc;
+        --rf-kom-border: #94a3b8;
+        --rf-radius: 0px;
+        font-family: Georgia, 'Times New Roman', serif;
+    }
+    .refleksi-tpl-navy-eksekutif .refleksi-banner {
+        border-bottom: 3px double #f59e0b;
+    }
+    .refleksi-tpl-sunset-hangat {
+        --rf-primary: #c2410c;
+        --rf-primary-2: #9a3412;
+        --rf-soft: #fff7ed;
+        --rf-soft-text: #7c2d12;
+        --rf-accent: #0284c7;
+        --rf-kom-bg: #fff7ed;
+        --rf-kom-border: #fed7aa;
+        --rf-radius: 6px;
+        --rf-bar-radius: 3px;
+    }
+    .refleksi-tpl-sage-alam {
+        --rf-primary: #3f6212;
+        --rf-primary-2: #365314;
+        --rf-soft: #f7fee7;
+        --rf-soft-text: #365314;
+        --rf-accent: #d97706;
+        --rf-kom-bg: #f7fee7;
+        --rf-kom-border: #bef264;
+        --rf-radius: 5px;
+    }
+    .refleksi-tpl-lavender-kreatif {
+        --rf-primary: #7e22ce;
+        --rf-primary-2: #581c87;
+        --rf-soft: #faf5ff;
+        --rf-soft-text: #581c87;
+        --rf-accent: #db2777;
+        --rf-kom-bg: #faf5ff;
+        --rf-kom-border: #e9d5ff;
+        --rf-radius: 10px;
+        --rf-bar-radius: 99px;
+    }
+    .refleksi-tpl-rose-empati {
+        --rf-primary: #be123c;
+        --rf-primary-2: #881337;
+        --rf-soft: #fff1f2;
+        --rf-soft-text: #881337;
+        --rf-accent: #ea580c;
+        --rf-kom-bg: #fff1f2;
+        --rf-kom-border: #fecdd3;
+        --rf-radius: 7px;
+    }
+    .refleksi-tpl-amber-prestasi {
+        --rf-primary: #b45309;
+        --rf-primary-2: #78350f;
+        --rf-soft: #fffbeb;
+        --rf-soft-text: #78350f;
+        --rf-accent: #0f766e;
+        --rf-warn-bg: #fef3c7;
+        --rf-kom-bg: #fffbeb;
+        --rf-kom-border: #fde68a;
+        --rf-radius: 4px;
+    }
+    .refleksi-tpl-monokrom-hemat {
+        --rf-primary: #334155;
+        --rf-primary-2: #1e293b;
+        --rf-soft: #f8fafc;
+        --rf-soft-text: #0f172a;
+        --rf-accent: #0f172a;
+        --rf-warn-bg: #f8fafc;
+        --rf-warn-border: #475569;
+        --rf-kom-bg: #ffffff;
+        --rf-kom-border: #64748b;
+        --rf-radius: 2px;
+    }
+    .refleksi-tpl-monokrom-hemat .refleksi-banner {
+        background: #ffffff;
+        color: #0f172a;
+        border: 2px solid #0f172a;
+    }
+    .refleksi-tpl-monokrom-hemat .refleksi-sec-bar {
+        background: #f1f5f9;
+        color: #0f172a;
+        border-left: 4px solid #0f172a;
     }
     .refleksi-sig-row {
         display: flex;

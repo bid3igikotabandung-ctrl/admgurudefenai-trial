@@ -13919,8 +13919,54 @@
         return `<span class="refleksi-bar-track">${squares}</span>`;
     }
 
+    const REFLEKSI_TEMPLATES = {
+        'klasik-teal': {
+            intro: 'Setiap anak bertumbuh dengan caranya sendiri. Lembar ini untuk mengenali kekuatanmu dan merencanakan langkah selanjutnya.',
+            quote: '“Semester depan aku ingin menjadi pribadi yang lebih baik. Aku tidak harus menjadi lebih hebat daripada orang lain, tetapi aku harus menjadi lebih baik daripada diriku yang kemarin.”'
+        },
+        'emerald-islami': {
+            intro: 'Ilmu adalah cahaya, dan setiap usaha yang tulus bernilai ibadah. Mari menata niat, mensyukuri capaian, dan memperbaiki langkah ke depan.',
+            quote: '“Sebaik-baik diriku adalah yang hari ini lebih bertakwa, lebih tekun, dan lebih bermanfaat daripada hari kemarin.”'
+        },
+        'royal-indigo': {
+            intro: 'Evaluasi diri adalah kunci bertumbuh. Kenali potensi terbaikmu semester ini dan rancang strategi belajar yang lebih cerdas.',
+            quote: '“Keunggulan lahir dari kebiasaan kecil yang dilakukan secara konsisten setiap hari.”'
+        },
+        'navy-eksekutif': {
+            intro: 'Dokumen refleksi capaian akademik dan karakter murid sebagai bahan evaluasi bersama wali kelas dan orang tua.',
+            quote: '“Disiplin hari ini adalah fondasi keberhasilan dan ketenangan di masa depan.”'
+        },
+        'sunset-hangat': {
+            intro: 'Tidak ada usaha yang sia-sia. Rayakan setiap kemajuan kecilmu dan jadikan tantangan sebagai ruang untuk tumbuh lebih kuat!',
+            quote: '“Aku berani mencoba, tidak takut salah, dan selalu bangkit untuk menjadi versi terbaik dari diriku.”'
+        },
+        'sage-alam': {
+            intro: 'Belajar adalah perjalanan yang butuh ketenangan dan kesabaran. Luangkan waktu sejenak untuk mendengar suara hatimu.',
+            quote: '“Seperti pohon yang tumbuh perlahan, aku akan terus menguatkan akarku dengan belajar dengan sabar dan jujur.”'
+        },
+        'lavender-kreatif': {
+            intro: 'Setiap murid punya warna dan keunikan masing-masing. Temukan cara belajar yang paling cocok untukmu dan terus berkarya.',
+            quote: '“Kreativitas dan ketekunan akan membukakan jalan baru yang sebelumnya tidak pernah kubayangkan.”'
+        },
+        'rose-empati': {
+            intro: 'Nilai hanyalah angka, tetapi karakter, empati, dan kegigihanmu jauh lebih berharga. Terima kasih sudah berjuang sejauh ini.',
+            quote: '“Aku ingin menjadi pribadi yang cerdas pikirannya, lembut hatinya, dan santun perilakunya.”'
+        },
+        'amber-prestasi': {
+            intro: 'Setiap juara pernah memulai dari langkah pertama. Catat pencapaianmu hari ini dan pasang target lebih tinggi untuk esok!',
+            quote: '“Mimpi besar dimulai dari komitmen kecil yang kujaga dengan sungguh-sungguh mulai hari ini.”'
+        },
+        'monokrom-hemat': {
+            intro: 'Lembar refleksi mandiri murid untuk mengevaluasi capaian belajar, sikap, dan rencana perbaikan pada semester berikutnya.',
+            quote: '“Saya berkomitmen untuk belajar lebih teratur, disiplin, dan bertanggung jawab pada semester mendatang.”'
+        }
+    };
+
     function buildRefleksiPagesHtml(student, opts) {
         if (!student) return '<div class="empty-state">Data murid belum dipilih.</div>';
+        const tplKey = (opts && opts.templateId && REFLEKSI_TEMPLATES[opts.templateId]) ? opts.templateId : 'klasik-teal';
+        const tplMeta = REFLEKSI_TEMPLATES[tplKey];
+        const tplClass = `refleksi-tpl-${tplKey}`;
         const p = window.appData.pengaturan || {};
         const schoolName = String(p['Nama Sekolah'] || 'SEKOLAH').trim().toUpperCase();
         const periodPayload = typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : {};
@@ -13984,12 +14030,12 @@
                 : `Usaha dan kesungguhanmu semester ini patut diapresiasi. Terus melangkah dan kembangkan potensimu, ya!`);
 
         const page1 = `
-            <div class="refleksi-a4-page">
+            <div class="refleksi-a4-page ${tplClass}">
                 <div class="refleksi-banner">
                     <div class="refleksi-banner-title">LEMBAR REFLEKSI DIRI MURID</div>
                     <div class="refleksi-banner-sub">${escapeHtml(schoolName)} &nbsp;•&nbsp; Semester ${escapeHtml(semLabel)} &nbsp;•&nbsp; Tahun Pelajaran ${escapeHtml(tpLabel)}</div>
                 </div>
-                <div class="refleksi-intro">Setiap anak bertumbuh dengan caranya sendiri. Lembar ini untuk mengenali kekuatanmu dan merencanakan langkah selanjutnya.</div>
+                <div class="refleksi-intro">${escapeHtml(tplMeta.intro)}</div>
 
                 <div class="refleksi-sec-bar">A. IDENTITASKU</div>
                 <table class="refleksi-id-table">
@@ -14044,7 +14090,7 @@
         `;
 
         const page2 = `
-            <div class="refleksi-a4-page">
+            <div class="refleksi-a4-page ${tplClass}">
                 <div class="refleksi-p2-running">
                     Lembar Refleksi Diri &nbsp;•&nbsp; <strong>${escapeHtml(String(student.nama || '-').toUpperCase())}</strong> &nbsp;•&nbsp; Kelas ${escapeHtml(student.kelas || '-')}
                 </div>
@@ -14081,7 +14127,7 @@
 
                 <div class="refleksi-sec-bar">F. KOMITMENKU</div>
                 <div class="refleksi-komitmen-box">
-                    “Semester depan aku ingin menjadi pribadi yang lebih baik. Aku tidak harus menjadi lebih hebat daripada orang lain, tetapi aku harus menjadi lebih baik daripada diriku yang kemarin.”
+                    ${escapeHtml(tplMeta.quote)}
                 </div>
 
                 <div class="refleksi-sig-row">
@@ -14110,6 +14156,7 @@
             return;
         }
         const opts = {
+            templateId: document.getElementById('rapor-refleksi-template')?.value || 'klasik-teal',
             waliKelas: document.getElementById('rapor-refleksi-wali-nama')?.value || '',
             pesanWali: document.getElementById('rapor-refleksi-pesan-wali')?.value || '',
             showAbsensi: Boolean(document.getElementById('rapor-refleksi-show-absensi')?.checked)
@@ -14120,6 +14167,7 @@
     window.printRefleksiMurid = function (allInClass) {
         const preview = document.getElementById('refleksi-print-preview');
         if (!preview) return;
+        const templateId = document.getElementById('rapor-refleksi-template')?.value || 'klasik-teal';
         const waliBase = document.getElementById('rapor-refleksi-wali-nama')?.value || '';
         const showAbsensi = Boolean(document.getElementById('rapor-refleksi-show-absensi')?.checked);
 
@@ -14136,6 +14184,7 @@
                 const saved = window.appData.refleksiByNis[st.nis];
                 const summary = computeRefleksiStudentSummary(st);
                 return buildRefleksiPagesHtml(st, {
+                    templateId,
                     waliKelas: (saved && saved.waliKelas) || waliBase,
                     pesanWali: (saved && saved.pesanWali) || buildAutoRefleksiPesanWali(st, summary),
                     showAbsensi
