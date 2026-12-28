@@ -12772,14 +12772,17 @@
     }
 
     window.switchRaporTab = function (tabName) {
-        const tgt = tabName === 'cetak' ? 'cetak' : 'narasi';
+        const tgt = tabName === 'cetak' ? 'cetak' : (tabName === 'refleksi' ? 'refleksi' : 'narasi');
         window.appData.activeRaporTab = tgt;
         document.getElementById('tab-rapor-narasi')?.classList.toggle('active', tgt === 'narasi');
         document.getElementById('tab-rapor-cetak')?.classList.toggle('active', tgt === 'cetak');
+        document.getElementById('tab-rapor-refleksi')?.classList.toggle('active', tgt === 'refleksi');
         const pNarasi = document.getElementById('rapor-pane-narasi');
         const pCetak = document.getElementById('rapor-pane-cetak');
+        const pRefleksi = document.getElementById('rapor-pane-refleksi');
         if (pNarasi) pNarasi.style.display = tgt === 'narasi' ? 'block' : 'none';
         if (pCetak) pCetak.style.display = tgt === 'cetak' ? 'block' : 'none';
+        if (pRefleksi) pRefleksi.style.display = tgt === 'refleksi' ? 'block' : 'none';
 
         if (tgt === 'cetak') {
             ensureRaporCetakState();
@@ -12799,6 +12802,8 @@
                 loadCurrentStudentIntoRaporEditor();
                 window.renderOfficialRaporPreview();
             }
+        } else if (tgt === 'refleksi') {
+            if (typeof window.initRefleksiTab === 'function') window.initRefleksiTab();
         } else if (typeof window.renderRaporTable === 'function') {
             window.renderRaporTable();
         }
@@ -13597,6 +13602,557 @@
             if (cleaned) return;
             cleaned = true;
             document.body.classList.remove('printing-official-rapor');
+            if (restoreHtml !== null) preview.innerHTML = restoreHtml;
+            window.removeEventListener('afterprint', cleanup);
+            window.removeEventListener('pointerdown', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        setTimeout(() => {
+            window.addEventListener('pointerdown', cleanup, { once: true });
+            window.print();
+        }, 120);
+    };
+
+    // =========================================================================
+    // MODUL LEMBAR REFLEKSI DIRI MURID (2 HALAMAN A4)
+    // =========================================================================
+
+    function ensureRefleksiState() {
+        ensureRaporCetakState();
+        if (!window.appData.refleksiByNis) window.appData.refleksiByNis = {};
+    }
+
+    function getRefleksiFilteredStudents() {
+        const kelas = document.getElementById('rapor-refleksi-kelas')?.value || '';
+        return (window.appData.siswaData || [])
+            .filter(s => !kelas || String(s.kelas || '').trim() === kelas)
+            .sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+    }
+
+    function getSelectedRefleksiStudent() {
+        const nis = document.getElementById('rapor-refleksi-siswa')?.value || '';
+        return (window.appData.siswaData || []).find(s => String(s.nis || '') === nis) || null;
+    }
+
+    function formatJoinId(items) {
+        if (!items || items.length === 0) return '';
+        if (items.length === 1) return items[0];
+        if (items.length === 2) return `${items[0]} dan ${items[1]}`;
+        return `${items.slice(0, -1).join(', ')} dan ${items[items.length - 1]}`;
+    }
+
+    function extractStudentFirstCallName(fullName) {
+        const parts = String(fullName || 'Ananda').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'Ananda';
+        const first = parts[0];
+        if (/^(muhammad|muhamad|mohamad|mohammad|m\.|ahmad|siti|nur)$/i.test(first) && parts.length > 1) {
+            return parts[1].charAt(0).toUpperCase() + parts[1].slice(1).toLowerCase();
+        }
+        return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+    }
+
+    function extractEkskulPredikatList(studentNis) {
+        const rec = (window.appData.raporLengkapByNis || {})[studentNis];
+        const ekskul = (rec && Array.isArray(rec.ekskul)) ? rec.ekskul : [];
+        return ekskul
+            .filter(e => String(e.nama || '').trim() && !/^-+$/.test(String(e.nama || '').trim()))
+            .map(e => {
+                const ket = String(e.keterangan || '');
+                let pred = 'Baik';
+                if (/sangat\s*baik/i.test(ket)) pred = 'Sangat Baik';
+                else if (/cukup/i.test(ket)) pred = 'Cukup';
+                else if (/kurang/i.test(ket)) pred = 'Perlu Bimbingan';
+                return { nama: String(e.nama).trim(), predikat: pred };
+            });
+    }
+
+    function computeRefleksiStudentSummary(student) {
+        const { wajibRows, pilihanRows } = getStudentSubjectRowsForOfficialRapor(student);
+        const allRows = [...wajibRows, ...pilihanRows];
+        const numericScores = allRows.map(r => Number(r.nilai)).filter(v => !isNaN(v));
+        const maxScore = numericScores.length ? Math.max(...numericScores) : null;
+        const minScore = numericScores.length ? Math.min(...numericScores) : null;
+        const avgNum = numericScores.length
+            ? (numericScores.reduce((a, b) => a + b, 0) / numericScores.length)
+            : null;
+        const avgText = avgNum !== null ? avgNum.toFixed(1).replace('.', ',') : '-';
+
+        const topRows = maxScore !== null ? allRows.filter(r => Number(r.nilai) === maxScore) : [];
+        const lowRows = (minScore !== null && maxScore !== null && minScore < maxScore)
+            ? allRows.filter(r => Number(r.nilai) === minScore)
+            : [];
+
+        const topLabels = topRows.map(r => r.mapel);
+        const lowLabelsWithScore = lowRows.map(r => `${r.mapel} (${r.nilai})`);
+        const ekskulList = extractEkskulPredikatList(student.nis);
+        const sangatBaikEkskul = ekskulList.filter(e => e.predikat === 'Sangat Baik').map(e => e.nama);
+
+        return {
+            allRows,
+            maxScore,
+            minScore,
+            avgText,
+            topRows,
+            lowRows,
+            topLabels,
+            lowLabelsWithScore,
+            ekskulList,
+            sangatBaikEkskul
+        };
+    }
+
+    function buildAutoRefleksiPesanWali(student, summary) {
+        if (!student) return '';
+        const callName = extractStudentFirstCallName(student.nama);
+        if (!summary || summary.allRows.length === 0) {
+            return `${callName}, terima kasih atas semangat dan usahamu selama semester ini. Terus jaga kebiasaan belajar yang baik dan jangan ragu bertanya kepada guru jika ada materi yang belum dipahami.`;
+        }
+        const parts = [];
+        if (summary.topLabels.length > 0) {
+            parts.push(`${callName}, nilai ${formatJoinId(summary.topLabels)} yang mencapai ${summary.maxScore} menunjukkan usaha dan ketekunanmu yang patut dibanggakan.`);
+        }
+        if (summary.sangatBaikEkskul.length > 0) {
+            parts.push(`Predikat Sangat Baik di ${formatJoinId(summary.sangatBaikEkskul)} juga menunjukkan kamu aktif dan tekun di luar kelas.`);
+        } else if (summary.ekskulList.length > 0) {
+            parts.push(`Keaktifanmu di ${formatJoinId(summary.ekskulList.map(e => e.nama))} juga menjadi nilai tambah yang baik.`);
+        }
+        if (summary.lowLabelsWithScore.length > 0) {
+            const lowMapelOnly = formatJoinId(summary.lowRows.map(r => r.mapel));
+            parts.push(`Untuk ${lowMapelOnly} (${summary.minScore}), cobalah mengulang catatan atau berlatih soal 10–15 menit setiap hari; langkah kecil yang konsisten akan terasa hasilnya semester depan. Wali kelasmu percaya kamu bisa.`);
+        } else {
+            parts.push(`Pertahankan konsistensi belajarmu di semua mata pelajaran dan terus tingkatkan targetmu di semester berikutnya.`);
+        }
+        return parts.join(' ');
+    }
+
+    window.initRefleksiTab = function () {
+        ensureRefleksiState();
+        const kSel = document.getElementById('rapor-refleksi-kelas');
+        if (kSel && !kSel.value && (window.appData.kelasList || []).length > 0) {
+            const mainKelas = document.getElementById('rapor-cetak-kelas')?.value || document.getElementById('rapor-kelas')?.value;
+            kSel.value = (mainKelas && Array.from(kSel.options || []).some(o => o.value === mainKelas))
+                ? mainKelas
+                : window.appData.kelasList[0];
+        }
+        const p = window.appData.pengaturan || {};
+        const curUser = window.appData.currentUser || {};
+        const waliEl = document.getElementById('rapor-refleksi-wali-nama');
+        if (waliEl && !waliEl.value) {
+            waliEl.value = document.getElementById('rapor-cetak-wali-nama')?.value
+                || String(p['Nama Guru'] || curUser.nama || '').trim();
+        }
+        populateRefleksiSiswaDropdown();
+        if (!window.appData.__refleksiLoadedOnce) {
+            window.loadRefleksiMuridData(false);
+        } else {
+            loadCurrentStudentIntoRefleksiEditor();
+            window.renderRefleksiPreview();
+        }
+    };
+
+    function populateRefleksiSiswaDropdown() {
+        const sel = document.getElementById('rapor-refleksi-siswa');
+        if (!sel) return;
+        const students = getRefleksiFilteredStudents();
+        const prev = sel.value;
+        if (students.length === 0) {
+            sel.innerHTML = '<option value="">Tidak ada murid di kelas ini</option>';
+            return;
+        }
+        sel.innerHTML = students.map((s, idx) =>
+            `<option value="${escapeHtml(s.nis)}">${idx + 1}. ${escapeHtml(s.nama)} (${escapeHtml(s.nis)})</option>`
+        ).join('');
+        if (prev && students.some(s => String(s.nis) === prev)) {
+            sel.value = prev;
+        } else {
+            sel.selectedIndex = 0;
+        }
+    }
+
+    window.onRefleksiKelasChange = function () {
+        populateRefleksiSiswaDropdown();
+        window.loadRefleksiMuridData(false);
+    };
+
+    window.onRefleksiSiswaChange = function () {
+        loadCurrentStudentIntoRefleksiEditor();
+        window.renderRefleksiPreview();
+    };
+
+    window.stepRefleksiSiswa = function (delta) {
+        const sel = document.getElementById('rapor-refleksi-siswa');
+        if (!sel || sel.options.length === 0) return;
+        const nextIdx = Math.max(0, Math.min(sel.options.length - 1, sel.selectedIndex + delta));
+        if (nextIdx !== sel.selectedIndex) {
+            sel.selectedIndex = nextIdx;
+            window.onRefleksiSiswaChange();
+        }
+    };
+
+    function loadCurrentStudentIntoRefleksiEditor() {
+        const student = getSelectedRefleksiStudent();
+        if (!student) return;
+        ensureRefleksiState();
+        const saved = window.appData.refleksiByNis[student.nis];
+        const summary = computeRefleksiStudentSummary(student);
+        const pesanEl = document.getElementById('rapor-refleksi-pesan-wali');
+        if (pesanEl) {
+            pesanEl.value = (saved && saved.pesanWali) ? saved.pesanWali : buildAutoRefleksiPesanWali(student, summary);
+        }
+        const waliEl = document.getElementById('rapor-refleksi-wali-nama');
+        if (waliEl && saved && saved.waliKelas) {
+            waliEl.value = saved.waliKelas;
+        }
+    }
+
+    window.regenerateRefleksiPesanWali = function () {
+        const student = getSelectedRefleksiStudent();
+        if (!student) return;
+        const summary = computeRefleksiStudentSummary(student);
+        const pesanEl = document.getElementById('rapor-refleksi-pesan-wali');
+        if (pesanEl) pesanEl.value = buildAutoRefleksiPesanWali(student, summary);
+        window.renderRefleksiPreview();
+    };
+
+    window.loadRefleksiMuridData = function (showToast) {
+        const kelas = document.getElementById('rapor-refleksi-kelas')?.value || '';
+        ensureRefleksiState();
+        const periodOpt = typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : null;
+
+        const finishLoad = () => {
+            window.appData.__refleksiLoadedOnce = true;
+            loadCurrentStudentIntoRefleksiEditor();
+            window.renderRefleksiPreview();
+            if (showToast) {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Data refleksi dimuat!', timer: 1400, showConfirmButton: false });
+            }
+        };
+
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            finishLoad();
+            return;
+        }
+
+        const tasks = [];
+        if (!window.appData.__raporLengkapLoadedOnce) {
+            tasks.push(new Promise(resolve => {
+                google.script.run
+                    .withSuccessHandler(res => {
+                        if (res && res.success) {
+                            Object.assign(window.appData.raporLengkapByNis, res.recordsByNis || {});
+                            Object.assign(window.appData.raporAbsensiByNis, res.absensiSummaryByNis || {});
+                            window.appData.__raporLengkapLoadedOnce = true;
+                        }
+                        resolve();
+                    })
+                    .withFailureHandler(() => resolve())
+                    .getRaporLengkapBundle(kelas, periodOpt);
+            }));
+        }
+        tasks.push(new Promise(resolve => {
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (res && res.success && res.recordsByNis) {
+                        Object.assign(window.appData.refleksiByNis, res.recordsByNis);
+                    }
+                    resolve();
+                })
+                .withFailureHandler(() => resolve())
+                .getRefleksiMuridBundle(kelas, periodOpt);
+        }));
+
+        Promise.all(tasks).then(finishLoad);
+    };
+
+    window.saveCurrentRefleksiMurid = function () {
+        if (typeof window.guardArchiveWriteAction === 'function' && window.guardArchiveWriteAction('Simpan Refleksi Murid')) return;
+        const student = getSelectedRefleksiStudent();
+        if (!student) {
+            Swal.fire('Pilih Murid', 'Silakan pilih murid terlebih dahulu.', 'warning');
+            return;
+        }
+        ensureRefleksiState();
+        const pesanWali = document.getElementById('rapor-refleksi-pesan-wali')?.value || '';
+        const waliKelas = document.getElementById('rapor-refleksi-wali-nama')?.value || '';
+        window.appData.refleksiByNis[student.nis] = {
+            nis: student.nis,
+            kelas: student.kelas,
+            pesanWali,
+            waliKelas
+        };
+
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            Swal.fire({ icon: 'success', title: 'Tersimpan (Lokal)', timer: 1400, showConfirmButton: false });
+            return;
+        }
+        Swal.fire({ title: 'Menyimpan Pesan Refleksi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const periodOpt = typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : null;
+        google.script.run
+            .withSuccessHandler(res => {
+                if (res && res.success) {
+                    Swal.fire({ icon: 'success', title: 'Tersimpan!', text: res.message, timer: 1600, showConfirmButton: false });
+                } else {
+                    Swal.fire('Gagal', (res && res.message) || 'Pastikan Code.gs terbaru sudah di-deploy.', 'warning');
+                }
+            })
+            .withFailureHandler(err => {
+                Swal.fire('Error', (err && err.message) || 'Pastikan Code.gs terbaru sudah di-deploy ke GAS.', 'error');
+            })
+            .simpanRefleksiMurid({
+                nis: student.nis,
+                kelas: student.kelas,
+                pesanWali,
+                waliKelas
+            }, periodOpt);
+    };
+
+    function buildRefleksiBarHtml(scoreNum, isTop) {
+        const filled = Math.max(0, Math.min(20, Math.round(Number(scoreNum || 0) / 5)));
+        let squares = '';
+        for (let i = 0; i < 20; i++) {
+            const cls = i < filled ? (isTop ? 'refleksi-bar-sq top' : 'refleksi-bar-sq filled') : 'refleksi-bar-sq';
+            squares += `<span class="${cls}"></span>`;
+        }
+        return `<span class="refleksi-bar-track">${squares}</span>`;
+    }
+
+    function buildRefleksiPagesHtml(student, opts) {
+        if (!student) return '<div class="empty-state">Data murid belum dipilih.</div>';
+        const p = window.appData.pengaturan || {};
+        const schoolName = String(p['Nama Sekolah'] || 'SEKOLAH').trim().toUpperCase();
+        const periodPayload = typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : {};
+        const tpLabel = String((periodPayload && periodPayload.tahunPelajaran) || p['Tahun Pelajaran'] || '2026-2027').replace('-', '/');
+        const semRaw = String((periodPayload && periodPayload.semester) || p['Semester'] || '1 / Ganjil');
+        const semLabel = /2|genap/i.test(semRaw) ? 'Genap' : 'Ganjil';
+
+        const waliNama = String(opts.waliKelas || '').trim() || '[isi nama wali kelas]';
+        const summary = computeRefleksiStudentSummary(student);
+        const pesanWali = String(opts.pesanWali || '').trim() || buildAutoRefleksiPesanWali(student, summary);
+
+        const tableRowsHtml = summary.allRows.length > 0
+            ? summary.allRows.map((r, i) => {
+                const nNum = Number(r.nilai);
+                const isTop = summary.maxScore !== null && nNum === summary.maxScore;
+                const isLow = summary.minScore !== null && summary.maxScore !== null && summary.minScore < summary.maxScore && nNum === summary.minScore;
+                const noteHtml = isTop
+                    ? '<span style="color:#ea580c; font-weight:700;">★ Paling kuat</span>'
+                    : (isLow ? '<span style="color:#0284c7; font-weight:600;">Bisa tumbuh</span>' : '');
+                return `
+                    <tr>
+                        <td style="text-align:center; width:7mm;">${i + 1}</td>
+                        <td>${escapeHtml(r.mapel)}</td>
+                        <td style="text-align:center; width:12mm; font-weight:700;">${escapeHtml(String(r.nilai))}</td>
+                        <td style="width:48mm;">${buildRefleksiBarHtml(nNum, isTop)}</td>
+                        <td style="width:24mm;">${noteHtml}</td>
+                    </tr>
+                `;
+            }).join('')
+            : `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:10px;">Belum ada nilai masuk untuk murid ini pada periode aktif.</td></tr>`;
+
+        const topInsight = summary.topLabels.length > 0
+            ? `<span style="color:#ea580c; font-weight:700;">★ Nilai tertinggiku:</span> Nilai tertinggimu ada di <b>${escapeHtml(formatJoinId(summary.topLabels))}</b>, yaitu <b>${summary.maxScore}</b>. Pertahankan semangat belajarmu di sana.`
+            : `<span style="color:#ea580c; font-weight:700;">★ Nilai tertinggiku:</span> Belum ada data nilai.`;
+
+        const lowInsight = summary.lowLabelsWithScore.length > 0
+            ? `<span style="color:#0284c7; font-weight:700;">↗ Yang bisa kutingkatkan:</span> Yang bisa kamu tingkatkan lagi: <b>${escapeHtml(formatJoinId(summary.lowLabelsWithScore))}</b>. Dengan berlatih sedikit demi sedikit, nilai ini bisa tumbuh.`
+            : `<span style="color:#0284c7; font-weight:700;">↗ Yang bisa kutingkatkan:</span> Semua mata pelajaranmu berada pada capaian yang merata.`;
+
+        const generalInsight = summary.allRows.length > 0
+            ? `<span style="color:#136f8a; font-weight:700;">Gambaran umum hasil belajarku:</span> Semester ini kamu belajar ${summary.allRows.length} mata pelajaran dengan nilai antara ${summary.minScore} sampai ${summary.maxScore}, rata-rata <b>${summary.avgText}</b>. ${summary.topLabels.length > 0 ? `Ada kekuatan yang menonjol di ${escapeHtml(formatJoinId(summary.topLabels))}` : 'Terus jaga semangat belajarmu'}${summary.lowRows.length > 0 ? `, dan masih ada ruang untuk tumbuh di ${escapeHtml(formatJoinId(summary.lowRows.map(r => r.mapel)))}` : ''}.`
+            : `<span style="color:#136f8a; font-weight:700;">Gambaran umum hasil belajarku:</span> Data nilai semester ini belum tersedia.`;
+
+        const recRapor = (window.appData.raporLengkapByNis || {})[student.nis] || null;
+        const abs = (window.appData.raporAbsensiByNis || {})[student.nis] || { S: 0, I: 0, A: 0 };
+        const sVal = (recRapor && recRapor.sakit !== null && recRapor.sakit !== undefined) ? recRapor.sakit : (abs.S || 0);
+        const iVal = (recRapor && recRapor.izin !== null && recRapor.izin !== undefined) ? recRapor.izin : (abs.I || 0);
+        const aVal = (recRapor && recRapor.alfa !== null && recRapor.alfa !== undefined) ? recRapor.alfa : (abs.A || 0);
+        const hadirText = opts.showAbsensi
+            ? `Sakit <b>${sVal}</b> hari &nbsp;•&nbsp; Izin <b>${iVal}</b> hari &nbsp;•&nbsp; Alpa <b>${aVal}</b> hari`
+            : `Sakit ……… hari &nbsp;•&nbsp; Izin ……… hari &nbsp;•&nbsp; Alpa ……… hari`;
+
+        const ekskulText = summary.ekskulList.length > 0
+            ? summary.ekskulList.map(e => `${e.nama} (${e.predikat})`).join(', ')
+            : '…………………………………………………………………………';
+
+        const apresiasiText = summary.sangatBaikEkskul.length > 0
+            ? `Usaha dan kesungguhanmu semester ini patut diapresiasi. Terus melangkah, ya! Kamu juga aktif mengikuti ${escapeHtml(formatJoinId(summary.ekskulList.map(e => e.nama)))}, dengan predikat Sangat Baik di ${escapeHtml(formatJoinId(summary.sangatBaikEkskul))}.`
+            : (summary.ekskulList.length > 0
+                ? `Usaha dan kesungguhanmu semester ini patut diapresiasi. Terus melangkah, ya! Kamu juga aktif mengikuti ${escapeHtml(formatJoinId(summary.ekskulList.map(e => e.nama)))}.`
+                : `Usaha dan kesungguhanmu semester ini patut diapresiasi. Terus melangkah dan kembangkan potensimu, ya!`);
+
+        const page1 = `
+            <div class="refleksi-a4-page">
+                <div class="refleksi-banner">
+                    <div class="refleksi-banner-title">LEMBAR REFLEKSI DIRI MURID</div>
+                    <div class="refleksi-banner-sub">${escapeHtml(schoolName)} &nbsp;•&nbsp; Semester ${escapeHtml(semLabel)} &nbsp;•&nbsp; Tahun Pelajaran ${escapeHtml(tpLabel)}</div>
+                </div>
+                <div class="refleksi-intro">Setiap anak bertumbuh dengan caranya sendiri. Lembar ini untuk mengenali kekuatanmu dan merencanakan langkah selanjutnya.</div>
+
+                <div class="refleksi-sec-bar">A. IDENTITASKU</div>
+                <table class="refleksi-id-table">
+                    <tr>
+                        <td class="lbl">Nama murid</td>
+                        <td colspan="3"><strong>${escapeHtml(String(student.nama || '-').toUpperCase())}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Kelas</td>
+                        <td style="width:32%;">${escapeHtml(student.kelas || '-')}</td>
+                        <td class="lbl">Semester</td>
+                        <td>${escapeHtml(semLabel)}</td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Tahun Pelajaran</td>
+                        <td>${escapeHtml(tpLabel)}</td>
+                        <td class="lbl">Wali kelas</td>
+                        <td><strong>${escapeHtml(waliNama)}</strong></td>
+                    </tr>
+                </table>
+
+                <div class="refleksi-sec-bar">B. GAMBARAN HASIL BELAJARKU</div>
+                <table class="refleksi-nilai-table">
+                    <thead>
+                        <tr>
+                            <th style="width:7mm; text-align:center;">No</th>
+                            <th>Mata Pelajaran</th>
+                            <th style="width:12mm; text-align:center;">Nilai</th>
+                            <th style="width:48mm;">Grafik (skala 0–100)</th>
+                            <th style="width:24mm;">Catatan</th>
+                        </tr>
+                    </thead>
+                    <tbody>${tableRowsHtml}</tbody>
+                </table>
+                <div class="refleksi-note-small">Nilai di atas diambil apa adanya dari legger nilai.</div>
+
+                <div class="refleksi-insight-line">${topInsight}</div>
+                <div class="refleksi-insight-line">${lowInsight}</div>
+                <div class="refleksi-insight-line">${generalInsight}</div>
+                <div class="refleksi-insight-line"><strong>Kehadiranku:</strong> ${hadirText}</div>
+                <div class="refleksi-insight-line"><strong>Kegiatan ekstrakurikulerku:</strong> ${escapeHtml(ekskulText)}</div>
+                <div class="refleksi-apresiasi-box">
+                    <strong style="color:#b45309;">Apresiasi untukku:</strong> ${apresiasiText}
+                </div>
+
+                <div class="refleksi-sec-bar">C. REFLEKSI DIRI (isi dengan jujur, tidak ada jawaban yang salah)</div>
+                <div class="refleksi-q-item"><div class="refleksi-q-title">1. Hal apa yang paling membanggakan dari hasil belajarku semester ini?</div><div class="refleksi-write-space"></div></div>
+                <div class="refleksi-q-item"><div class="refleksi-q-title">2. Mata pelajaran apa yang paling aku kuasai? <span class="refleksi-q-hint">Petunjuk: lihat tabel nilai di atas.</span></div><div class="refleksi-write-space"></div></div>
+                <div class="refleksi-q-item"><div class="refleksi-q-title">3. Mata pelajaran apa yang masih sulit bagiku? <span class="refleksi-q-hint">Sulit bukan berarti tidak bisa. Itu tandanya ada yang bisa dipelajari.</span></div><div class="refleksi-write-space"></div></div>
+                <div class="refleksi-q-item"><div class="refleksi-q-title">4. Apa kebiasaan belajarku yang perlu diperbaiki?</div><div class="refleksi-write-space"></div></div>
+            </div>
+        `;
+
+        const page2 = `
+            <div class="refleksi-a4-page">
+                <div class="refleksi-p2-running">
+                    Lembar Refleksi Diri &nbsp;•&nbsp; <strong>${escapeHtml(String(student.nama || '-').toUpperCase())}</strong> &nbsp;•&nbsp; Kelas ${escapeHtml(student.kelas || '-')}
+                </div>
+
+                <div class="refleksi-q-item">
+                    <div class="refleksi-q-title">5. Apakah aku sudah menghormati guru dan menyayangi teman?</div>
+                    <div class="refleksi-choice-row">○ Ya, sudah &nbsp;&nbsp;&nbsp; ○ Sebagian &nbsp;&nbsp;&nbsp; ○ Masih terus belajar &nbsp;&nbsp;&nbsp; Contohnya:</div>
+                </div>
+                <div class="refleksi-q-item">
+                    <div class="refleksi-q-title">6. Apakah aku sudah disiplin dan bertanggung jawab?</div>
+                    <div class="refleksi-choice-row">○ Ya, sudah &nbsp;&nbsp;&nbsp; ○ Sebagian &nbsp;&nbsp;&nbsp; ○ Masih terus belajar &nbsp;&nbsp;&nbsp; Contohnya:</div>
+                </div>
+                <div class="refleksi-q-item" style="margin-bottom: 10px;">
+                    <div class="refleksi-q-title">7. Apa yang akan aku lakukan agar semester depan lebih baik?</div>
+                    <div class="refleksi-write-space" style="height: 28px;"></div>
+                </div>
+
+                <div class="refleksi-sec-bar">D. TARGET PERUBAHAN</div>
+                <table class="refleksi-target-table">
+                    <tr><td class="tlbl">Kemampuan yang ingin kutingkatkan</td><td></td></tr>
+                    <tr><td class="tlbl">Kebiasaan buruk yang ingin kutinggalkan</td><td></td></tr>
+                    <tr><td class="tlbl">Kebiasaan baik yang ingin kubangun</td><td></td></tr>
+                    <tr><td class="tlbl">Target nilai semester berikutnya</td><td>Mapel: ……………………………… &nbsp;&nbsp; Target: ………</td></tr>
+                    <tr><td class="tlbl">Janji untuk diriku sendiri</td><td></td></tr>
+                </table>
+
+                <div class="refleksi-sec-bar" style="background:#b45309;">E. PESAN KHUSUS DARI WALI KELAS</div>
+                <div class="refleksi-pesan-box">
+                    <div>${escapeHtml(pesanWali)}</div>
+                    <div style="text-align:right; margin-top:8px; font-style:italic; color:#78350f;">
+                        Salam hangat, wali kelasmu, <strong>${escapeHtml(waliNama)}</strong>
+                    </div>
+                </div>
+
+                <div class="refleksi-sec-bar">F. KOMITMENKU</div>
+                <div class="refleksi-komitmen-box">
+                    “Semester depan aku ingin menjadi pribadi yang lebih baik. Aku tidak harus menjadi lebih hebat daripada orang lain, tetapi aku harus menjadi lebih baik daripada diriku yang kemarin.”
+                </div>
+
+                <div class="refleksi-sig-row">
+                    <div>
+                        <div>Nama murid:</div>
+                        <div style="font-weight:700; margin:2px 0 8px 0;">${escapeHtml(String(student.nama || '-').toUpperCase())}</div>
+                        <div>Tanggal: ……………………………</div>
+                    </div>
+                    <div style="width: 65mm;">
+                        <div>Tanda tangan murid:</div>
+                        <div style="height: 28px; border-bottom: 1px solid #475569; margin-top: 18px;"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        return page1 + page2;
+    }
+
+    window.renderRefleksiPreview = function () {
+        const preview = document.getElementById('refleksi-print-preview');
+        if (!preview) return;
+        const student = getSelectedRefleksiStudent();
+        if (!student) {
+            preview.innerHTML = '<div class="empty-state">Silakan pilih Kelas dan Murid untuk menampilkan pratinjau Lembar Refleksi Diri.</div>';
+            return;
+        }
+        const opts = {
+            waliKelas: document.getElementById('rapor-refleksi-wali-nama')?.value || '',
+            pesanWali: document.getElementById('rapor-refleksi-pesan-wali')?.value || '',
+            showAbsensi: Boolean(document.getElementById('rapor-refleksi-show-absensi')?.checked)
+        };
+        preview.innerHTML = buildRefleksiPagesHtml(student, opts);
+    };
+
+    window.printRefleksiMurid = function (allInClass) {
+        const preview = document.getElementById('refleksi-print-preview');
+        if (!preview) return;
+        const waliBase = document.getElementById('rapor-refleksi-wali-nama')?.value || '';
+        const showAbsensi = Boolean(document.getElementById('rapor-refleksi-show-absensi')?.checked);
+
+        let restoreHtml = null;
+        if (allInClass) {
+            const students = getRefleksiFilteredStudents();
+            if (!students.length) {
+                Swal.fire('Info', 'Tidak ada murid di kelas terpilih untuk dicetak.', 'info');
+                return;
+            }
+            restoreHtml = preview.innerHTML;
+            ensureRefleksiState();
+            preview.innerHTML = students.map(st => {
+                const saved = window.appData.refleksiByNis[st.nis];
+                const summary = computeRefleksiStudentSummary(st);
+                return buildRefleksiPagesHtml(st, {
+                    waliKelas: (saved && saved.waliKelas) || waliBase,
+                    pesanWali: (saved && saved.pesanWali) || buildAutoRefleksiPesanWali(st, summary),
+                    showAbsensi
+                });
+            }).join('');
+        } else {
+            const student = getSelectedRefleksiStudent();
+            if (!student) {
+                Swal.fire('Pilih Murid', 'Pilih kelas dan murid terlebih dahulu.', 'warning');
+                return;
+            }
+            window.renderRefleksiPreview();
+        }
+
+        document.body.classList.add('printing-refleksi-murid');
+        let cleaned = false;
+        const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            document.body.classList.remove('printing-refleksi-murid');
             if (restoreHtml !== null) preview.innerHTML = restoreHtml;
             window.removeEventListener('afterprint', cleanup);
             window.removeEventListener('pointerdown', cleanup);

@@ -5741,6 +5741,259 @@
     }
 
     /* =====================================================================
+       LEMBAR REFLEKSI DIRI MURID (2 HALAMAN A4)
+       ===================================================================== */
+    .refleksi-a4-page {
+        width: 210mm;
+        min-height: 297mm;
+        background: #ffffff;
+        color: #1e293b;
+        margin: 0 auto 18px auto;
+        padding: 11mm 13mm;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+        border: 1px solid #cbd5e1;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        font-size: 9.2pt;
+        line-height: 1.38;
+        display: flex;
+        flex-direction: column;
+    }
+    .refleksi-banner {
+        background: #136f8a;
+        color: #ffffff;
+        text-align: center;
+        padding: 7px 12px;
+        border-radius: 3px;
+    }
+    .refleksi-banner-title {
+        font-size: 13pt;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+    }
+    .refleksi-banner-sub {
+        font-size: 8.5pt;
+        opacity: 0.95;
+        margin-top: 2px;
+    }
+    .refleksi-intro {
+        text-align: center;
+        font-style: italic;
+        font-size: 8.2pt;
+        color: #475569;
+        margin: 4px 0 7px 0;
+    }
+    .refleksi-sec-bar {
+        background: #136f8a;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 9.2pt;
+        padding: 3.5px 8px;
+        margin-top: 7px;
+        margin-bottom: 4px;
+        border-radius: 2px;
+    }
+    .refleksi-id-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.6pt;
+        margin-bottom: 4px;
+    }
+    .refleksi-id-table td {
+        border: 1px solid #cbd5e1;
+        padding: 3.5px 7px;
+    }
+    .refleksi-id-table td.lbl {
+        background: #e6f4f7;
+        color: #0f4c5c;
+        font-weight: 600;
+        width: 18%;
+    }
+    .refleksi-nilai-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.3pt;
+    }
+    .refleksi-nilai-table th {
+        background: #475569;
+        color: #ffffff;
+        padding: 4px 6px;
+        text-align: left;
+        font-weight: 700;
+        border: 1px solid #475569;
+    }
+    .refleksi-nilai-table td {
+        border: 1px solid #cbd5e1;
+        padding: 3px 6px;
+        vertical-align: middle;
+    }
+    .refleksi-nilai-table tr:nth-child(even) td {
+        background: #f8fafc;
+    }
+    .refleksi-bar-track {
+        display: inline-flex;
+        gap: 1.5px;
+        align-items: center;
+    }
+    .refleksi-bar-sq {
+        width: 6.5px;
+        height: 7.5px;
+        display: inline-block;
+        background: #e2e8f0;
+        border-radius: 1px;
+    }
+    .refleksi-bar-sq.filled {
+        background: #2b7a9b;
+    }
+    .refleksi-bar-sq.top {
+        background: #ea580c;
+    }
+    .refleksi-note-small {
+        font-size: 7.6pt;
+        font-style: italic;
+        color: #64748b;
+        margin: 3px 0 4px 0;
+    }
+    .refleksi-insight-line {
+        font-size: 8.4pt;
+        margin: 2.5px 0;
+    }
+    .refleksi-apresiasi-box {
+        background: #fef9e7;
+        border: 1px solid #fde68a;
+        border-left: 3.5px solid #f59e0b;
+        padding: 5px 8px;
+        font-size: 8.4pt;
+        margin-top: 4px;
+        border-radius: 2px;
+    }
+    .refleksi-q-item {
+        margin-top: 5px;
+        font-size: 8.8pt;
+    }
+    .refleksi-q-title {
+        font-weight: 700;
+        color: #0f172a;
+    }
+    .refleksi-q-hint {
+        font-weight: 400;
+        font-style: italic;
+        color: #64748b;
+        font-size: 8pt;
+    }
+    .refleksi-write-space {
+        height: 22px;
+        border-bottom: 1px dotted #94a3b8;
+        margin-top: 4px;
+    }
+    .refleksi-p2-running {
+        font-size: 8pt;
+        color: #136f8a;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 3px;
+        margin-bottom: 8px;
+    }
+    .refleksi-choice-row {
+        margin: 4px 0 10px 12px;
+        font-size: 8.5pt;
+        color: #1e293b;
+        border-bottom: 1px dotted #94a3b8;
+        padding-bottom: 16px;
+    }
+    .refleksi-target-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 8.5pt;
+        margin-bottom: 8px;
+    }
+    .refleksi-target-table td {
+        border: 1px solid #cbd5e1;
+        padding: 7px 8px;
+        vertical-align: middle;
+    }
+    .refleksi-target-table td.tlbl {
+        width: 34%;
+        background: #e6f4f7;
+        color: #0f4c5c;
+        font-weight: 600;
+    }
+    .refleksi-pesan-box {
+        background: #fef9e7;
+        border: 1.5px solid #f59e0b;
+        padding: 9px 11px;
+        font-size: 8.8pt;
+        line-height: 1.45;
+        border-radius: 3px;
+        margin-bottom: 8px;
+    }
+    .refleksi-komitmen-box {
+        background: #ecfeff;
+        border: 1px solid #a5f3fc;
+        padding: 8px 12px;
+        text-align: center;
+        font-style: italic;
+        font-weight: 600;
+        color: #136f8a;
+        font-size: 8.8pt;
+        border-radius: 3px;
+        margin-bottom: 10px;
+    }
+    .refleksi-sig-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 8.5pt;
+        margin-top: 4px;
+    }
+    @media print {
+        body.printing-refleksi-murid * {
+            visibility: hidden;
+        }
+        body.printing-refleksi-murid .sidebar,
+        body.printing-refleksi-murid .mobile-header,
+        body.printing-refleksi-murid .filter-card,
+        body.printing-refleksi-murid .bn-tabs-bar,
+        body.printing-refleksi-murid .page-header,
+        body.printing-refleksi-murid .jurnal-card {
+            display: none !important;
+        }
+        body.printing-refleksi-murid .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        body.printing-refleksi-murid .view-section:not(#penilaian-rapor) {
+            display: none !important;
+        }
+        body.printing-refleksi-murid #penilaian-rapor,
+        body.printing-refleksi-murid #rapor-pane-refleksi,
+        body.printing-refleksi-murid #refleksi-print-preview,
+        body.printing-refleksi-murid .refleksi-a4-page,
+        body.printing-refleksi-murid .refleksi-a4-page * {
+            visibility: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        body.printing-refleksi-murid .rapor-preview-shell {
+            border: none !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+        body.printing-refleksi-murid .refleksi-a4-page {
+            width: 100% !important;
+            min-height: 274mm !important;
+            margin: 0 !important;
+            padding: 6mm 8mm !important;
+            border: none !important;
+            box-shadow: none !important;
+            break-after: page;
+            page-break-after: always;
+        }
+        body.printing-refleksi-murid .refleksi-a4-page:last-child {
+            break-after: auto;
+            page-break-after: auto;
+        }
+    }
+
+    /* =====================================================================
        QR CODE SCANNER (ABSENSI JURNAL & LOGIN SISWA + SAPAAN SUARA)
        ===================================================================== */
     .btn-qr-login {
