@@ -1111,8 +1111,38 @@
         }
 
         // Event Listener untuk Jurnal Mengajar
-        // Live Clock WIB & Foto Bukti Mengajar (Wajib) untuk Jurnal
+        // Live Clock WIB, Mode Live vs Susulan & Foto Bukti Mengajar (Wajib) untuk Jurnal
         window.__jurnalFotoPayload = null;
+        window.__jurnalInputMode = 'live';
+
+        window.setJurnalInputMode = function (mode) {
+            const isSusulan = mode === 'susulan';
+            window.__jurnalInputMode = isSusulan ? 'susulan' : 'live';
+            const btnLive = document.getElementById('btn-jurnal-mode-live');
+            const btnSusulan = document.getElementById('btn-jurnal-mode-susulan');
+            const susulanBox = document.getElementById('jurnal-susulan-fields');
+            const jamManualEl = document.getElementById('jurnal-jam-manual');
+            const fotoInp = document.getElementById('jurnal-foto-input');
+            const fotoInfo = document.getElementById('jurnal-foto-info');
+
+            if (btnLive) {
+                btnLive.className = isSusulan ? 'btn-secondary' : 'btn-primary';
+            }
+            if (btnSusulan) {
+                btnSusulan.className = isSusulan ? 'btn-primary' : 'btn-secondary';
+            }
+            if (susulanBox) susulanBox.style.display = isSusulan ? 'block' : 'none';
+            if (jamManualEl) jamManualEl.required = isSusulan;
+            if (fotoInp) {
+                if (isSusulan) fotoInp.removeAttribute('capture');
+                else fotoInp.setAttribute('capture', 'environment');
+            }
+            if (fotoInfo && !window.__jurnalFotoPayload) {
+                fotoInfo.textContent = isSusulan
+                    ? 'Mode Susulan: silakan pilih foto dokumentasi KBM dari galeri atau kamera (akan diberi watermark [SUSULAN]).'
+                    : 'Belum ada foto dipilih. Foto otomatis dikompresi & diberi watermark waktu live WIB.';
+            }
+        };
 
         function formatJurnalLiveWibText() {
             const d = typeof getWibNowDate === 'function' ? getWibNowDate() : new Date();
@@ -1167,12 +1197,17 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Watermark waktu live WIB + kelas + guru di pojok bawah
+                        // Watermark waktu live WIB + kelas + guru (atau tag [SUSULAN]) di pojok bawah
                         const kelasTxt = document.getElementById('jurnal-kelas')?.value || 'Kelas';
                         const guruTxt = (window.appData.currentUser && window.appData.currentUser.nama)
                             || (window.appData.pengaturan && window.appData.pengaturan['Nama Guru'])
                             || 'Guru';
-                        const wmText = `${formatJurnalLiveWibText()}  |  ${kelasTxt}  |  ${guruTxt}`;
+                        const isSusulanMode = window.__jurnalInputMode === 'susulan';
+                        const tglJadwal = document.getElementById('jurnal-tanggal')?.value || '';
+                        const jamManualTxt = document.getElementById('jurnal-jam-manual')?.value || '';
+                        const wmText = isSusulanMode
+                            ? `[SUSULAN: ${tglJadwal}${jamManualTxt ? ' ' + jamManualTxt : ''}]  |  Diinput: ${formatJurnalLiveWibText()}  |  ${kelasTxt}  |  ${guruTxt}`
+                            : `${formatJurnalLiveWibText()}  |  ${kelasTxt}  |  ${guruTxt}`;
                         const fontSize = Math.max(13, Math.round(w * 0.018));
                         ctx.font = `bold ${fontSize}px Arial, sans-serif`;
                         const barH = fontSize + 16;
@@ -1321,12 +1356,23 @@
                     jurnalKelasLabel = `${kelas} (Menu ${selectedJurnalMenu})`;
                 }
 
+                const isSusulan = window.__jurnalInputMode === 'susulan';
+                const jamManual = (document.getElementById('jurnal-jam-manual')?.value || '').trim();
+                const alasanSusulan = (document.getElementById('jurnal-alasan-susulan')?.value || '').trim();
+                if (isSusulan && !jamManual) {
+                    Swal.fire('Jam Manual Wajib', 'Pada mode Pengisian Susulan, isi Jam Mengajar Manual terlebih dahulu.', 'warning');
+                    return;
+                }
+
                 const jurnalData = {
                     tanggal,
                     kelas: jurnalKelasLabel,
                     jam,
                     materi,
                     guru: guruNama,
+                    isSusulan,
+                    jamManual,
+                    alasanSusulan,
                     fotoBase64: window.__jurnalFotoPayload.base64,
                     fotoName: window.__jurnalFotoPayload.name,
                     fotoMime: window.__jurnalFotoPayload.mime,
@@ -1346,6 +1392,7 @@
                                 Swal.fire('Berhasil!', res.message || 'Jurnal Mengajar berhasil disimpan.', 'success');
                                 formJurnal.reset();
                                 window.clearJurnalFoto();
+                                window.setJurnalInputMode('live');
                                 const tglEl = document.getElementById('jurnal-tanggal');
                                 if (tglEl) tglEl.value = getLocalYmdDate();
                                 if (typeof window.loadRecentJurnalHistory === 'function') window.loadRecentJurnalHistory();
