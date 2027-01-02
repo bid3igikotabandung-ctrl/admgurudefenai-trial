@@ -1320,6 +1320,37 @@
                             </div>
                         </form>
                     </div>
+
+                    <!-- Riwayat Jurnal Terbaru (langsung di bawah form) -->
+                    <div class="jurnal-card" style="margin-top: 18px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                            <div>
+                                <h3 style="margin: 0; font-size: 15px;">📚 Riwayat Jurnal Mengajar Terbaru</h3>
+                                <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted);">10 entri terakhir pada periode aktif beserta waktu input live &amp; bukti foto.</p>
+                            </div>
+                            <button type="button" class="btn-secondary" onclick="loadRecentJurnalHistory()" style="padding: 6px 12px; font-size: 12px;">
+                                🔄 Segarkan Riwayat
+                            </button>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table class="data-table" style="width: 100%; font-size: 12.5px;">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 44px; text-align: center;">No</th>
+                                        <th style="width: 95px;">Tanggal</th>
+                                        <th style="width: 90px;">Kelas</th>
+                                        <th style="width: 65px; text-align: center;">Jam</th>
+                                        <th>Materi / Topik</th>
+                                        <th style="width: 145px;">Waktu Live</th>
+                                        <th style="width: 115px; text-align: center;">Bukti Foto</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="jurnal-recent-tbody">
+                                    <tr><td colspan="7" style="text-align: center; padding: 14px; color: var(--text-muted);">Memuat riwayat jurnal terbaru...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- View: Riwayat & Cetak Jurnal -->

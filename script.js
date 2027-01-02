@@ -1207,6 +1207,89 @@
             });
         }
 
+        function resolveJurnalFotoCellHtml(rawUrl, forWordPrint) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return '-';
+            const odMatch = url.match(/#odid=([^&]+)/i);
+            if (odMatch) {
+                const odId = decodeURIComponent(odMatch[1]);
+                const cleanHref = url.split('#')[0];
+                return `<div style="display:flex; flex-direction:column; align-items:center; gap:4px;">` +
+                    `<img data-odid-thumb="${escapeHtml(odId)}" alt="Bukti" style="display:none; width:${forWordPrint ? '75px' : '64px'}; height:${forWordPrint ? '54px' : '48px'}; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;">` +
+                    `<a href="${escapeHtml(cleanHref)}" target="_blank" rel="noopener" style="color:#2563eb; text-decoration:underline; font-size:11px;">Lihat Foto</a>` +
+                    `</div>`;
+            }
+            const gDriveMatch = url.match(/(?:\/d\/|id=)([a-zA-Z0-9_-]{15,})/);
+            const thumbSrc = gDriveMatch
+                ? `https://drive.google.com/thumbnail?id=${gDriveMatch[1]}&sz=w320`
+                : url;
+            return `<div style="display:flex; flex-direction:column; align-items:center; gap:4px;">` +
+                `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">` +
+                `<img src="${escapeHtml(thumbSrc)}" referrerpolicy="no-referrer" alt="Bukti" style="width:${forWordPrint ? '75px' : '64px'}; height:${forWordPrint ? '54px' : '48px'}; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;" onerror="this.style.display='none'">` +
+                `</a>` +
+                `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" style="color:#2563eb; text-decoration:underline; font-size:11px;">Lihat Foto</a>` +
+                `</div>`;
+        }
+
+        function hydrateOneDriveJurnalThumbnails(rootEl) {
+            if (!rootEl || typeof google === 'undefined' || !google.script || !google.script.run) return;
+            const imgs = rootEl.querySelectorAll('img[data-odid-thumb]');
+            imgs.forEach(img => {
+                const odId = img.getAttribute('data-odid-thumb');
+                if (!odId || img.dataset.hydrated) return;
+                img.dataset.hydrated = '1';
+                google.script.run
+                    .withSuccessHandler(res => {
+                        if (res && res.success && res.downloadUrl) {
+                            img.src = res.downloadUrl;
+                            img.style.display = 'block';
+                        }
+                    })
+                    .withFailureHandler(() => {})
+                    .getOneDriveDownloadUrl(odId);
+            });
+        }
+
+        window.loadRecentJurnalHistory = function () {
+            const tbody = document.getElementById('jurnal-recent-tbody');
+            if (!tbody) return;
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:12px; color:var(--text-muted);">Mode lokal: riwayat server tersedia saat terhubung ke GAS.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:12px; color:var(--text-muted);">Memuat riwayat jurnal terbaru...</td></tr>';
+            const periodOpt = typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : null;
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (!res || !res.success || !Array.isArray(res.data)) {
+                        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:12px; color:var(--text-muted);">Belum ada data riwayat jurnal.</td></tr>';
+                        return;
+                    }
+                    const rows = res.data.filter(r => r.source === 'Jurnal').slice(-10).reverse();
+                    if (rows.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:12px; color:var(--text-muted);">Belum ada jurnal mengajar pada periode ini.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = rows.map((row, idx) => `
+                        <tr>
+                            <td style="text-align:center;">${idx + 1}</td>
+                            <td>${escapeHtml(row.tanggal)}</td>
+                            <td>${escapeHtml(row.kelas)}</td>
+                            <td style="text-align:center;">${escapeHtml(row.jam)}</td>
+                            <td>${escapeHtml(row.materi)}</td>
+                            <td style="font-size:11.5px;">${escapeHtml(row.waktuLive || '-')}</td>
+                            <td style="text-align:center;">${resolveJurnalFotoCellHtml(row.linkFoto, false)}</td>
+                        </tr>
+                    `).join('');
+                    hydrateOneDriveJurnalThumbnails(tbody);
+                })
+                .withFailureHandler(() => {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:12px; color:#ef4444;">Gagal memuat riwayat jurnal.</td></tr>';
+                })
+                .getRekapJurnal('Semua Kelas', '2000-01-01', '2099-12-31', periodOpt);
+        };
+        setTimeout(() => { if (typeof window.loadRecentJurnalHistory === 'function') window.loadRecentJurnalHistory(); }, 900);
+
         const btnSimpanJurnal = document.getElementById('btn-simpan-jurnal');
         if (btnSimpanJurnal) {
             btnSimpanJurnal.addEventListener('click', () => {
@@ -1265,6 +1348,7 @@
                                 window.clearJurnalFoto();
                                 const tglEl = document.getElementById('jurnal-tanggal');
                                 if (tglEl) tglEl.value = getLocalYmdDate();
+                                if (typeof window.loadRecentJurnalHistory === 'function') window.loadRecentJurnalHistory();
                             } else {
                                 Swal.fire('Gagal', res.message, 'error');
                             }
@@ -11687,9 +11771,7 @@
                 rowsJurnal = '<tr><td colspan="7" style="text-align: center; padding: 10px;">Tidak ada data Jurnal Mengajar pada periode tersebut.</td></tr>';
             } else {
                 dataJurnal.forEach((row, idx) => {
-                    const fotoHtml = row.linkFoto
-                        ? `<a href="${escapeHtml(row.linkFoto)}" target="_blank" rel="noopener" style="color:#2563eb; text-decoration:underline;">Lihat Foto</a>`
-                        : '-';
+                    const fotoHtml = resolveJurnalFotoCellHtml(row.linkFoto, true);
                     rowsJurnal += `
                     <tr>
                         <td style="border: 1px solid black; padding: 6px; text-align: center;">${idx + 1}</td>
@@ -11803,6 +11885,7 @@
             `;
 
             container.innerHTML = htmlContent;
+            hydrateOneDriveJurnalThumbnails(container);
             document.getElementById('btn-export-jurnal').disabled = false;
         };
 
