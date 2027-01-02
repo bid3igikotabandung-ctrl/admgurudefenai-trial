@@ -566,12 +566,37 @@
                 }
 
                 const originalText = btnLoginSubmit.innerHTML;
-                btnLoginSubmit.innerHTML = '<span class="icon">⏳</span> Memuat...';
+                btnLoginSubmit.innerHTML = '<span class="icon">⏳</span> Menghubungkan...';
                 btnLoginSubmit.disabled = true;
+
+                const dbLoadingEl = document.getElementById('login-db-loading');
+                const dbStatusEl = document.getElementById('login-db-status');
+                const dbSteps = [
+                    'Memverifikasi akun di Google Sheets...',
+                    'Mencatat sesi login & hak akses...',
+                    'Menyiapkan data sekolah & kelas...'
+                ];
+                let dbStepIdx = 0;
+                if (dbLoadingEl) dbLoadingEl.style.display = 'flex';
+                if (dbStatusEl) dbStatusEl.textContent = dbSteps[0];
+                if (window.__loginDbTimer) clearInterval(window.__loginDbTimer);
+                window.__loginDbTimer = setInterval(() => {
+                    dbStepIdx = (dbStepIdx + 1) % dbSteps.length;
+                    if (dbStatusEl) dbStatusEl.textContent = dbSteps[dbStepIdx];
+                }, 1400);
+
+                const stopLoginDbLoading = () => {
+                    if (window.__loginDbTimer) {
+                        clearInterval(window.__loginDbTimer);
+                        window.__loginDbTimer = null;
+                    }
+                    if (dbLoadingEl) dbLoadingEl.style.display = 'none';
+                };
 
                 const onSuccessLogin = (res) => {
                     btnLoginSubmit.innerHTML = originalText;
                     btnLoginSubmit.disabled = false;
+                    stopLoginDbLoading();
                     if (res && res.success) {
                         Swal.fire({ icon: 'success', title: 'Selamat Datang!', text: res.message, timer: 1500, showConfirmButton: false });
                         loginWrapper.classList.add('hidden');
@@ -619,6 +644,7 @@
                 const onFailureLogin = () => {
                     btnLoginSubmit.innerHTML = originalText;
                     btnLoginSubmit.disabled = false;
+                    stopLoginDbLoading();
                     Swal.fire({ icon: 'error', title: 'Error', text: 'Terjadi kesalahan jaringan.' });
                 };
 

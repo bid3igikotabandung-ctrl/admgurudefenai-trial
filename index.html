@@ -186,6 +186,20 @@
                         <span class="icon">🔓</span> Login Sekarang
                     </button>
                 </form>
+
+                <!-- Animasi Loading Database saat proses login -->
+                <div id="login-db-loading" class="login-db-loading" style="display: none;" aria-live="polite">
+                    <div class="login-db-spinner-wrap">
+                        <div class="login-db-ring"></div>
+                        <div class="login-db-icon">🗄️</div>
+                    </div>
+                    <div class="login-db-title">Menghubungkan ke Database...</div>
+                    <div id="login-db-status" class="login-db-status">Memverifikasi akun di Google Sheets</div>
+                    <div class="login-db-bar">
+                        <div class="login-db-bar-fill"></div>
+                    </div>
+                    <div class="login-db-hint">Mohon tunggu sebentar, sedang menyinkronkan data sekolah</div>
+                </div>
             </div>
         </div>
     </div>
