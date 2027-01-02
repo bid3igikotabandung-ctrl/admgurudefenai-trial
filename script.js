@@ -402,6 +402,65 @@
             populateStudentNamaOptions();
         });
 
+        function populateStaffLoginDropdown(list) {
+            const sel = document.getElementById('login-username');
+            if (!sel) return;
+            const prev = sel.value;
+            const items = (Array.isArray(list) ? list : [])
+                .filter(u => u && (u.username || u.email))
+                .slice()
+                .sort((a, b) => String(a.nama || a.username || '').localeCompare(String(b.nama || b.username || ''), 'id'));
+
+            if (items.length === 0) {
+                sel.innerHTML = '<option value="" disabled selected>Pilih Akun...</option><option value="admin">Administrator (admin)</option>';
+                return;
+            }
+            sel.innerHTML = '<option value="" disabled selected>Pilih Nama / Akun Guru &amp; Admin...</option>' +
+                items.map(u => {
+                    const val = String(u.username || u.email || '').trim();
+                    const nama = String(u.nama || val).trim();
+                    const role = String(u.role || 'Guru').trim();
+                    const label = `${nama} — ${role}`;
+                    return `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
+                }).join('');
+            if (prev && items.some(u => String(u.username || u.email || '').trim() === prev)) {
+                sel.value = prev;
+            }
+        }
+
+        function loadStaffLoginDirectory() {
+            const sel = document.getElementById('login-username');
+            if (!sel) return;
+            if (window.appData.staffLoginDirectoryLoaded && Array.isArray(window.appData.staffLoginDirectory)) {
+                populateStaffLoginDropdown(window.appData.staffLoginDirectory);
+                return;
+            }
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                window.appData.staffLoginDirectory = [
+                    { username: 'admin', nama: 'Administrator', role: 'Admin' },
+                    { username: 'guru', nama: 'Guru Contoh', role: 'Guru' }
+                ];
+                window.appData.staffLoginDirectoryLoaded = true;
+                populateStaffLoginDropdown(window.appData.staffLoginDirectory);
+                return;
+            }
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (res && res.success && Array.isArray(res.data)) {
+                        window.appData.staffLoginDirectory = res.data;
+                        window.appData.staffLoginDirectoryLoaded = true;
+                        populateStaffLoginDropdown(res.data);
+                    } else {
+                        populateStaffLoginDropdown([]);
+                    }
+                })
+                .withFailureHandler(() => {
+                    populateStaffLoginDropdown([]);
+                })
+                .getGuruKartuDirectory();
+        }
+        loadStaffLoginDirectory();
+
         window.setLoginMode = function (mode) {
             const normMode = (mode === 'student' || mode === 'kiosk') ? mode : 'staff';
             const isStudent = normMode === 'student';
@@ -455,9 +514,9 @@
                 if (subText) subText.textContent = 'Jalur Pos Absensi QR — Scan Kartu Pelajar untuk mencatat Hadir';
             } else {
                 if (passLabel) passLabel.textContent = 'Password';
-                if (userInput) userInput.placeholder = 'Masukkan username (admin)';
-                if (passInput) passInput.placeholder = 'Masukkan password (admin123)';
+                if (passInput) passInput.placeholder = 'Masukkan password';
                 if (subText) subText.textContent = 'Silakan masuk ke akun Anda';
+                loadStaffLoginDirectory();
             }
         };
 
