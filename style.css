@@ -6067,20 +6067,47 @@
         margin-top: 4px;
     }
     @media print {
+        body.printing-refleksi-murid,
+        html:has(body.printing-refleksi-murid) {
+            height: auto !important;
+            overflow: visible !important;
+            background: #ffffff !important;
+        }
         body.printing-refleksi-murid * {
             visibility: hidden;
         }
         body.printing-refleksi-murid .sidebar,
         body.printing-refleksi-murid .mobile-header,
+        body.printing-refleksi-murid .mobile-bottom-nav,
+        body.printing-refleksi-murid .sidebar-overlay,
+        body.printing-refleksi-murid .archive-period-banner,
         body.printing-refleksi-murid .filter-card,
         body.printing-refleksi-murid .bn-tabs-bar,
         body.printing-refleksi-murid .page-header,
-        body.printing-refleksi-murid .jurnal-card {
+        body.printing-refleksi-murid .jurnal-card,
+        body.printing-refleksi-murid #rapor-pane-narasi,
+        body.printing-refleksi-murid #rapor-pane-cetak,
+        body.printing-refleksi-murid #rapor-pane-refleksi .rapor-preview-shell > div:first-child {
             display: none !important;
+            visibility: hidden !important;
         }
-        body.printing-refleksi-murid .main-content {
-            margin-left: 0 !important;
+        body.printing-refleksi-murid #main-app,
+        body.printing-refleksi-murid .app-container,
+        body.printing-refleksi-murid .main-content,
+        body.printing-refleksi-murid .content-area,
+        body.printing-refleksi-murid #penilaian-rapor,
+        body.printing-refleksi-murid #rapor-pane-refleksi,
+        body.printing-refleksi-murid .rapor-preview-shell,
+        body.printing-refleksi-murid #refleksi-print-preview {
+            display: block !important;
+            position: static !important;
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
             padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            background: #ffffff !important;
         }
         body.printing-refleksi-murid .view-section:not(#penilaian-rapor) {
             display: none !important;
@@ -6094,12 +6121,8 @@
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
-        body.printing-refleksi-murid .rapor-preview-shell {
-            border: none !important;
-            padding: 0 !important;
-            background: transparent !important;
-        }
         body.printing-refleksi-murid .refleksi-a4-page {
+            display: block !important;
             width: 100% !important;
             min-height: 274mm !important;
             margin: 0 !important;
