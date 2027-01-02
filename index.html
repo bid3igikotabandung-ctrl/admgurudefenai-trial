@@ -2918,6 +2918,50 @@
                                 </button>
                             </div>
                         </div>
+
+                        <div class="jurnal-card" style="margin-top: 18px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                                <div>
+                                    <h3 style="margin: 0; font-size: 15px;">🕒 Riwayat Login &amp; Logout Pengguna</h3>
+                                    <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted);">Catatan jam masuk, jam keluar, dan durasi sesi seluruh pengguna (Admin, Guru, Siswa).</p>
+                                </div>
+                                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                                    <select id="login-history-role-filter" onchange="renderLoginHistoryTable()" style="padding: 6px 10px; font-size: 12px;">
+                                        <option value="">Semua Role</option>
+                                        <option value="Admin">Admin</option>
+                                        <option value="Guru">Guru</option>
+                                        <option value="Siswa">Siswa</option>
+                                    </select>
+                                    <select id="login-history-status-filter" onchange="renderLoginHistoryTable()" style="padding: 6px 10px; font-size: 12px;">
+                                        <option value="">Semua Status</option>
+                                        <option value="Aktif">🟢 Aktif</option>
+                                        <option value="Selesai">⚪ Selesai</option>
+                                    </select>
+                                    <button type="button" class="btn-secondary" onclick="loadLoginHistoryTable(true)" style="padding: 6px 12px; font-size: 12px;">
+                                        🔄 Segarkan
+                                    </button>
+                                </div>
+                            </div>
+                            <div style="overflow-x: auto;">
+                                <table class="data-table" style="width: 100%; font-size: 12.5px;">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 44px; text-align: center;">No</th>
+                                            <th>Nama Pengguna</th>
+                                            <th style="width: 85px;">Role</th>
+                                            <th style="width: 110px;">Jalur</th>
+                                            <th style="width: 155px;">Jam Login</th>
+                                            <th style="width: 155px;">Jam Logout</th>
+                                            <th style="width: 110px;">Durasi</th>
+                                            <th style="width: 90px; text-align: center;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="login-history-tbody">
+                                        <tr><td colspan="8" style="text-align: center; padding: 14px; color: var(--text-muted);">Klik Segarkan untuk memuat riwayat login &amp; logout.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

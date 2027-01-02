@@ -740,6 +740,14 @@
         };
 
         function performClientLogout() {
+            const cur = window.appData && window.appData.currentUser;
+            if (cur && typeof google !== 'undefined' && google.script && google.script.run) {
+                try {
+                    google.script.run
+                        .withFailureHandler(() => {})
+                        .recordLogout(cur.sessionId || '', cur.username || cur.email || cur.nis || '', cur.nama || '');
+                } catch (_e) {}
+            }
             const lw = document.getElementById('login-wrapper');
             const ma = document.getElementById('main-app');
             clearSavedAuthSession();
@@ -16705,6 +16713,70 @@
             });
         };
 
+        window.renderLoginHistoryTable = function () {
+            const tbody = document.getElementById('login-history-tbody');
+            if (!tbody) return;
+            const all = Array.isArray(window.appData.loginHistoryCache) ? window.appData.loginHistoryCache : [];
+            const roleFilter = String(document.getElementById('login-history-role-filter')?.value || '').trim().toLowerCase();
+            const statusFilter = String(document.getElementById('login-history-status-filter')?.value || '').trim().toLowerCase();
+
+            const rows = all.filter(r => {
+                if (roleFilter && String(r.role || '').toLowerCase() !== roleFilter) return false;
+                if (statusFilter && String(r.status || '').toLowerCase() !== statusFilter) return false;
+                return true;
+            });
+
+            if (rows.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:var(--text-muted);">Belum ada data riwayat login &amp; logout.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = rows.map((r, idx) => {
+                const isAktif = String(r.status || '').toLowerCase() === 'aktif';
+                const badge = isAktif
+                    ? '<span style="display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; background:rgba(16,185,129,0.14); color:#059669;">🟢 Aktif</span>'
+                    : '<span style="display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; background:#e2e8f0; color:#475569;">⚪ Selesai</span>';
+                return `
+                    <tr>
+                        <td style="text-align:center;">${idx + 1}</td>
+                        <td><strong>${escapeHtml(r.nama || r.username)}</strong><div style="font-size:11px; color:var(--text-muted);">${escapeHtml(r.username)}</div></td>
+                        <td>${escapeHtml(r.role || '-')}</td>
+                        <td>${escapeHtml(r.jalur || '-')}</td>
+                        <td style="font-size:11.5px;">${escapeHtml(r.waktuLogin || '-')}</td>
+                        <td style="font-size:11.5px;">${escapeHtml(r.waktuLogout || '-')}</td>
+                        <td style="font-size:11.5px;">${escapeHtml(r.durasi || '-')}</td>
+                        <td style="text-align:center;">${badge}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        window.loadLoginHistoryTable = function (showToast) {
+            const tbody = document.getElementById('login-history-tbody');
+            if (!tbody) return;
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                window.appData.loginHistoryCache = [];
+                window.renderLoginHistoryTable();
+                return;
+            }
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:var(--text-muted);">Memuat riwayat login &amp; logout...</td></tr>';
+            google.script.run
+                .withSuccessHandler(res => {
+                    if (res && res.success && Array.isArray(res.data)) {
+                        window.appData.loginHistoryCache = res.data;
+                        window.renderLoginHistoryTable();
+                        if (showToast) {
+                            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Riwayat login diperbarui!', timer: 1400, showConfirmButton: false });
+                        }
+                    } else {
+                        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:14px; color:#ef4444;">${escapeHtml((res && res.message) || 'Gagal memuat riwayat login.')}</td></tr>`;
+                    }
+                })
+                .withFailureHandler(() => {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#ef4444;">Pastikan Code.gs terbaru sudah di-deploy ke GAS.</td></tr>';
+                })
+                .getLoginHistory(200);
+        };
+
         window.switchPengaturanTab = function (tabKey) {
         const btnSekolah = document.getElementById('tab-btn-setting-sekolah');
         const btnPengguna = document.getElementById('tab-btn-setting-pengguna');
@@ -16721,6 +16793,7 @@
             btnPengguna?.classList.add('active');
             if (paneSekolah) paneSekolah.style.display = 'none';
             if (panePengguna) panePengguna.style.display = 'block';
+            if (typeof window.loadLoginHistoryTable === 'function') window.loadLoginHistoryTable(false);
         }
     };
 
