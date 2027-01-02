@@ -6067,16 +6067,20 @@
         margin-top: 4px;
     }
     @media print {
-        body.printing-refleksi-murid,
-        html:has(body.printing-refleksi-murid) {
+        html:has(body.printing-refleksi-murid),
+        body.printing-refleksi-murid {
             height: auto !important;
             overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
             background: #ffffff !important;
+            background-image: none !important;
         }
         body.printing-refleksi-murid * {
             visibility: hidden;
         }
         body.printing-refleksi-murid .sidebar,
+        body.printing-refleksi-murid .topbar,
         body.printing-refleksi-murid .mobile-header,
         body.printing-refleksi-murid .mobile-bottom-nav,
         body.printing-refleksi-murid .sidebar-overlay,
