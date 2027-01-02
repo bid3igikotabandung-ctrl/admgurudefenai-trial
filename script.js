@@ -2382,7 +2382,7 @@
                 });
             }
 
-            if (data['Nama Guru']) {
+            if (data['Nama Guru'] && (!window.appData.currentUser || !window.appData.currentUser.nama)) {
                 const profileName = document.querySelector('.user-profile span');
                 if (profileName) profileName.textContent = data['Nama Guru'];
             }
