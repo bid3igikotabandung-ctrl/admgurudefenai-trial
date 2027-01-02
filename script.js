@@ -1111,6 +1111,102 @@
         }
 
         // Event Listener untuk Jurnal Mengajar
+        // Live Clock WIB & Foto Bukti Mengajar (Wajib) untuk Jurnal
+        window.__jurnalFotoPayload = null;
+
+        function formatJurnalLiveWibText() {
+            const d = typeof getWibNowDate === 'function' ? getWibNowDate() : new Date();
+            const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
+            const bln = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][d.getMonth()];
+            const pad = n => String(n).padStart(2, '0');
+            return `${hari}, ${pad(d.getDate())} ${bln} ${d.getFullYear()} • ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} WIB`;
+        }
+
+        function updateJurnalLiveClock() {
+            const el = document.getElementById('jurnal-live-clock');
+            if (el) el.textContent = formatJurnalLiveWibText();
+        }
+        updateJurnalLiveClock();
+        if (!window.__jurnalClockTimer) {
+            window.__jurnalClockTimer = setInterval(updateJurnalLiveClock, 1000);
+        }
+
+        window.clearJurnalFoto = function () {
+            window.__jurnalFotoPayload = null;
+            const inp = document.getElementById('jurnal-foto-input');
+            const prev = document.getElementById('jurnal-foto-preview');
+            const wrap = document.getElementById('jurnal-foto-preview-wrap');
+            const clr = document.getElementById('jurnal-foto-clear');
+            const info = document.getElementById('jurnal-foto-info');
+            if (inp) inp.value = '';
+            if (prev) prev.src = '';
+            if (wrap) wrap.style.display = 'none';
+            if (clr) clr.style.display = 'none';
+            if (info) info.textContent = 'Belum ada foto dipilih. Foto otomatis dikompresi & diberi watermark waktu live WIB.';
+        };
+
+        const jurnalFotoInput = document.getElementById('jurnal-foto-input');
+        if (jurnalFotoInput) {
+            jurnalFotoInput.addEventListener('change', e => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const info = document.getElementById('jurnal-foto-info');
+                if (info) info.textContent = 'Memproses & memberi watermark foto...';
+
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 1280;
+                        const scale = img.width > maxW ? (maxW / img.width) : 1;
+                        const w = Math.round(img.width * scale);
+                        const h = Math.round(img.height * scale);
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        // Watermark waktu live WIB + kelas + guru di pojok bawah
+                        const kelasTxt = document.getElementById('jurnal-kelas')?.value || 'Kelas';
+                        const guruTxt = (window.appData.currentUser && window.appData.currentUser.nama)
+                            || (window.appData.pengaturan && window.appData.pengaturan['Nama Guru'])
+                            || 'Guru';
+                        const wmText = `${formatJurnalLiveWibText()}  |  ${kelasTxt}  |  ${guruTxt}`;
+                        const fontSize = Math.max(13, Math.round(w * 0.018));
+                        ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+                        const barH = fontSize + 16;
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                        ctx.fillRect(0, h - barH, w, barH);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillText(wmText, 12, h - 10);
+
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                        const base64 = dataUrl.split(',')[1] || '';
+                        const sizeKb = Math.round((base64.length * 3) / 4 / 1024);
+
+                        window.__jurnalFotoPayload = {
+                            base64,
+                            dataUrl,
+                            mime: 'image/jpeg',
+                            name: `Jurnal_${String(kelasTxt).replace(/[^a-zA-Z0-9_-]/g, '_')}_${Date.now()}.jpg`,
+                            sizeKb
+                        };
+
+                        const prev = document.getElementById('jurnal-foto-preview');
+                        const wrap = document.getElementById('jurnal-foto-preview-wrap');
+                        const clr = document.getElementById('jurnal-foto-clear');
+                        if (prev) prev.src = dataUrl;
+                        if (wrap) wrap.style.display = 'block';
+                        if (clr) clr.style.display = 'inline-flex';
+                        if (info) info.textContent = `✅ Siap diunggah (${w}×${h} px, ~${sizeKb} KB, sudah ber-watermark WIB).`;
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
         const btnSimpanJurnal = document.getElementById('btn-simpan-jurnal');
         if (btnSimpanJurnal) {
             btnSimpanJurnal.addEventListener('click', () => {
@@ -1120,12 +1216,19 @@
                     formJurnal.reportValidity();
                     return;
                 }
+                if (!window.__jurnalFotoPayload || !window.__jurnalFotoPayload.base64) {
+                    Swal.fire('Foto Bukti Wajib', 'Silakan ambil atau unggah foto bukti mengajar terlebih dahulu sebelum menyimpan jurnal.', 'warning');
+                    return;
+                }
 
                 const tanggal = document.getElementById('jurnal-tanggal').value;
                 const kelas = document.getElementById('jurnal-kelas').value;
                 const selectedJurnalMenu = (document.getElementById('jurnal-menu')?.value || '').trim();
                 const jam = document.getElementById('jurnal-jam').value;
                 const materi = document.getElementById('jurnal-materi').value;
+                const guruNama = (window.appData.currentUser && window.appData.currentUser.nama)
+                    || (window.appData.pengaturan && window.appData.pengaturan['Nama Guru'])
+                    || '';
 
                 let jurnalKelasLabel = kelas;
                 if (isAggregateKelasSelection(kelas)) {
@@ -1140,11 +1243,15 @@
                     kelas: jurnalKelasLabel,
                     jam,
                     materi,
+                    guru: guruNama,
+                    fotoBase64: window.__jurnalFotoPayload.base64,
+                    fotoName: window.__jurnalFotoPayload.name,
+                    fotoMime: window.__jurnalFotoPayload.mime,
                     period: typeof window.getViewingPeriodPayload === 'function' ? window.getViewingPeriodPayload() : null
                 };
 
                 Swal.fire({
-                    title: 'Menyimpan Jurnal...',
+                    title: 'Mengunggah Foto & Menyimpan Jurnal...',
                     allowOutsideClick: false,
                     didOpen: () => { Swal.showLoading(); }
                 });
@@ -1155,6 +1262,7 @@
                             if (res.success) {
                                 Swal.fire('Berhasil!', res.message || 'Jurnal Mengajar berhasil disimpan.', 'success');
                                 formJurnal.reset();
+                                window.clearJurnalFoto();
                                 const tglEl = document.getElementById('jurnal-tanggal');
                                 if (tglEl) tglEl.value = getLocalYmdDate();
                             } else {
@@ -1168,8 +1276,9 @@
                 } else {
                     console.log('Jurnal Data:', jurnalData);
                     setTimeout(() => {
-                        Swal.fire('Mode Lokal', 'Jurnal Mengajar berhasil disimulasikan.', 'success');
+                        Swal.fire('Mode Lokal', 'Jurnal Mengajar & Foto Bukti berhasil disimulasikan.', 'success');
                         formJurnal.reset();
+                        window.clearJurnalFoto();
                         const tglEl = document.getElementById('jurnal-tanggal');
                         if (tglEl) tglEl.value = getLocalYmdDate();
                     }, 500);
@@ -11575,16 +11684,21 @@
             // Render baris Jurnal
             let rowsJurnal = '';
             if (dataJurnal.length === 0) {
-                rowsJurnal = '<tr><td colspan="5" style="text-align: center; padding: 10px;">Tidak ada data Jurnal Mengajar pada periode tersebut.</td></tr>';
+                rowsJurnal = '<tr><td colspan="7" style="text-align: center; padding: 10px;">Tidak ada data Jurnal Mengajar pada periode tersebut.</td></tr>';
             } else {
                 dataJurnal.forEach((row, idx) => {
+                    const fotoHtml = row.linkFoto
+                        ? `<a href="${escapeHtml(row.linkFoto)}" target="_blank" rel="noopener" style="color:#2563eb; text-decoration:underline;">Lihat Foto</a>`
+                        : '-';
                     rowsJurnal += `
                     <tr>
                         <td style="border: 1px solid black; padding: 6px; text-align: center;">${idx + 1}</td>
-                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${row.tanggal}</td>
-                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${row.kelas}</td>
-                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${row.jam}</td>
-                        <td style="border: 1px solid black; padding: 6px;">${row.materi}</td>
+                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${escapeHtml(row.tanggal)}</td>
+                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${escapeHtml(row.kelas)}</td>
+                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${escapeHtml(row.jam)}</td>
+                        <td style="border: 1px solid black; padding: 6px;">${escapeHtml(row.materi)}</td>
+                        <td style="border: 1px solid black; padding: 6px; text-align: center; font-size: 9.5pt;">${escapeHtml(row.waktuLive || '-')}</td>
+                        <td style="border: 1px solid black; padding: 6px; text-align: center;">${fotoHtml}</td>
                     </tr>`;
                 });
             }
@@ -11639,10 +11753,12 @@
                         <thead>
                             <tr style="background-color: #f2f2f2;">
                                 <th style="border: 1px solid black; padding: 8px; width: 5%;">No</th>
-                                <th style="border: 1px solid black; padding: 8px; width: 12%;">Tanggal</th>
+                                <th style="border: 1px solid black; padding: 8px; width: 11%;">Tanggal</th>
                                 <th style="border: 1px solid black; padding: 8px; width: 8%;">Kelas</th>
-                                <th style="border: 1px solid black; padding: 8px; width: 8%;">Jam Ke-</th>
-                                <th style="border: 1px solid black; padding: 8px; width: 67%;">Materi Pembelajaran / Topik Utama</th>
+                                <th style="border: 1px solid black; padding: 8px; width: 7%;">Jam</th>
+                                <th style="border: 1px solid black; padding: 8px; width: 41%;">Materi Pembelajaran / Topik Utama</th>
+                                <th style="border: 1px solid black; padding: 8px; width: 17%;">Waktu Live</th>
+                                <th style="border: 1px solid black; padding: 8px; width: 11%;">Bukti Foto</th>
                             </tr>
                         </thead>
                         <tbody>
